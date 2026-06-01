@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Compound — Live a Financial Life</title>
+<meta name="description" content="A financial-literacy life simulator. Make the money decisions, learn the lessons, retire wealthy (or not). Built for West Hacks 2026." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,900&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  /* ============================================================
+     COMPOUND — financial life simulator
+     Aesthetic: "old money" editorial fintech — warm paper, deep
+     forest green, brass accents, monospaced ledger figures.
+     ============================================================ */
+
+  :root{
+    --paper:    #f2ead9;
+    --paper-2:  #eadfc8;
+    --card:     #fcf7ec;
+    --ink:      #1b2620;
+    --ink-soft: #54605a;
+    --green:    #14452e;
+    --green-2:  #1f603f;
+    --brass:    #a9791f;
+    --brass-2:  #caa14a;
+    --pos:      #2c7a4b;
+    --neg:      #9c3b29;
+    --line:     #d9cbac;
+    --line-2:   #c8b890;
+    --shadow:   0 12px 34px rgba(27,38,32,.13);
+    --shadow-sm:0 4px 14px rgba(27,38,32,.10);
+    --serif: "Fraunces", Georgia, serif;
+    --sans:  "Hanken Grotesk", system-ui, sans-serif;
+    --mono:  "IBM Plex Mono", ui-monospace, monospace;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  html,body{ height:100%; }
+
+  body{
+    font-family:var(--sans);
+    color:var(--ink);
+    background:
+      radial-gradient(120% 80% at 50% -10%, #f6f0e1 0%, var(--paper) 45%, var(--paper-2) 100%);
+    min-height:100%;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    position:relative;
+    overflow-x:hidden;
+  }
+  /* paper grain overlay */
+  body::before{
+    content:"";
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    opacity:.5; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+  }
+
+  .wrap{ position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:26px 20px 60px; }
+
+  /* ---------- masthead ---------- */
+  .masthead{
+    display:flex; align-items:center; justify-content:space-between;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:10px; margin-bottom:8px; gap:14px; flex-wrap:wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .seal{ width:38px; height:38px; flex:none; }
+  .brand h1{
+    font-family:var(--serif); font-weight:900; font-size:clamp(26px,4.4vw,40px);
+    letter-spacing:.04em; line-height:.9; font-optical-sizing:auto;
+  }
+  .brand .sub{ font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--ink-soft); margin-top:3px; }
+  .masthead .meta{ font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft); text-align:right; }
+
+  .screen{ display:none; animation:fade .45s ease both; }
+  .screen.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+
+  /* ============================================================
+     START SCREEN
+     ============================================================ */
+  .hero{ padding:30px 0 6px; }
+  .kicker{
+    font-family:var(--mono); font-size:12px; letter-spacing:.28em; text-transform:uppercase;
+    color:var(--brass); margin-bottom:18px;
+  }
+  .hero h2{
+    font-family:var(--serif); font-weight:900; font-optical-sizing:auto;
+    font-size:clamp(38px,8vw,76px); line-height:.98; letter-spacing:-.01em; max-width:14ch;
+  }
+  .hero h2 em{ font-style:italic; color:var(--green); }
+  .lede{ font-size:clamp(16px,2.2vw,20px); max-width:54ch; margin-top:22px; color:var(--ink); }
+  .lede strong{ color:var(--green); font-weight:700; }
+
+  .rule{ height:1px; background:var(--line); margin:30px 0; }
+  .rule.thick{ height:2px; background:var(--ink); }
+
+  .learn-row{ display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; }
+  .chip{
+    font-family:var(--mono); font-size:12px; letter-spacing:.04em;
+    background:var(--card); border:1px solid var(--line-2);
+    padding:7px 12px; border-radius:999px; color:var(--ink-soft);
+    box-shadow:var(--shadow-sm);
+  }
+  .chip b{ color:var(--green); font-weight:600; }
+
+  .how{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:26px; }
+  .how .step{ background:var(--card); border:1px solid var(--line-2); border-radius:10px; padding:16px 16px 18px; box-shadow:var(--shadow-sm); }
+  .how .n{ font-family:var(--mono); color:var(--brass); font-size:13px; letter-spacing:.1em; }
+  .how h4{ font-family:var(--serif); font-weight:600; font-size:18px; margin:6px 0 4px; }
+  .how p{ font-size:14px; color:var(--ink-soft); }
+
+  /* primary button */
+  .btn{
+    font-family:var(--sans); font-weight:700; font-size:16px; cursor:pointer;
+    border:none; color:#fbf7ec; background:var(--green);
+    padding:15px 30px; border-radius:7px; letter-spacing:.01em;
+    box-shadow:0 8px 22px rgba(20,69,46,.30); transition:transform .12s ease, box-shadow .2s ease, background .2s;
+    display:inline-flex; align-items:center; gap:10px;
+  }
+  .btn:hover{ transform:translateY(-2px); box-shadow:0 12px 28px rgba(20,69,46,.38); background:var(--green-2); }
+  .btn:active{ transform:translateY(0); }
+  .btn .arrow{ transition:transform .18s ease; }
+  .btn:hover .arrow{ transform:translateX(4px); }
+  .startbar{ display:flex; align-items:center; gap:20px; flex-wrap:wrap; margin-top:30px; }
+  .startbar .note{ font-size:13px; color:var(--ink-soft); max-width:38ch; }
+
+  /* ============================================================
+     GAME SCREEN — dashboard
+     ============================================================ */
+  .dash{
+    background:var(--green);
+    color:#f1ead9; border-radius:12px; padding:16px 18px;
+    box-shadow:var(--shadow); margin:14px 0 22px;
+    display:grid; grid-template-columns:1.15fr 1fr 1fr 1fr 1.25fr;
+    gap:2px; position:relative; overflow:hidden;
+  }
+  .dash::after{ /* subtle inner sheen */
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 40%);
+  }
+  .stat{ padding:6px 14px; border-left:1px solid rgba(241,234,217,.16); }
+  .stat:first-child{ border-left:none; }
+  .stat .label{ font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:#c9bfa4; }
+  .stat .val{ font-family:var(--mono); font-weight:600; font-size:clamp(15px,2vw,21px); margin-top:4px; letter-spacing:-.01em; }
+  .stat .val.flash-pos{ animation:flashPos 1s ease; }
+  .stat .val.flash-neg{ animation:flashNeg 1s ease; }
+  @keyframes flashPos{ 0%{ color:#9be6b6; } 100%{ color:inherit; } }
+  @keyframes flashNeg{ 0%{ color:#f0a594; } 100%{ color:inherit; } }
+  .stat.nw .val{ color:var(--brass-2); font-size:clamp(17px,2.4vw,24px); }
+  .stat.nw .val.neg{ color:#f0a594; }
+
+  .meters{ display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin:-6px 0 20px; padding:0 4px; }
+  .meter{ flex:1 1 220px; }
+  .meter .top{ display:flex; justify-content:space-between; font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:5px; }
+  .bar{ height:8px; background:var(--paper-2); border:1px solid var(--line-2); border-radius:999px; overflow:hidden; }
+  .bar > span{ display:block; height:100%; width:0; border-radius:999px; transition:width .8s cubic-bezier(.2,.7,.2,1); }
+  .bar.lit > span{ background:linear-gradient(90deg,var(--brass),var(--brass-2)); }
+  .bar.joy > span{ background:linear-gradient(90deg,var(--green),var(--green-2)); }
+
+  /* progress timeline */
+  .timeline{ display:flex; align-items:center; gap:0; margin:0 4px 22px; }
+  .timeline .seg{ flex:1; height:3px; background:var(--line); position:relative; }
+  .timeline .seg.done{ background:var(--green); }
+  .timeline .seg.cur::after{
+    content:""; position:absolute; right:-6px; top:50%; transform:translateY(-50%);
+    width:12px; height:12px; border-radius:50%; background:var(--brass); box-shadow:0 0 0 3px var(--paper);
+  }
+  .timeline .cap{ font-family:var(--mono); font-size:11px; color:var(--ink-soft); letter-spacing:.1em; padding-left:10px; white-space:nowrap; }
+
+  /* scene card */
+  .scene{
+    background:var(--card); border:1px solid var(--line-2); border-radius:14px;
+    box-shadow:var(--shadow); overflow:hidden;
+  }
+  .scene .head{ padding:22px 26px 4px; border-bottom:1px dashed var(--line-2); }
+  .scene .chapter{ font-family:var(--mono); font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--brass); }
+  .scene h3{ font-family:var(--serif); font-weight:600; font-size:clamp(22px,3.6vw,30px); margin:8px 0 16px; line-height:1.08; }
+  .scene .body{ padding:18px 26px 8px; }
+  .scene .body p{ font-size:clamp(15px,2vw,17px); color:var(--ink); max-width:64ch; }
+  .scene .body p + p{ margin-top:12px; }
+
+  .choices{ padding:8px 18px 22px; display:grid; gap:12px; }
+  .choice{
+    text-align:left; cursor:pointer; background:#fffdf7;
+    border:1px solid var(--line-2); border-left:4px solid var(--line-2);
+    border-radius:9px; padding:15px 18px; transition:transform .12s ease, border-color .18s, box-shadow .2s, background .2s;
+    display:flex; gap:14px; align-items:flex-start; font-family:var(--sans);
+  }
+  .choice:hover{ border-left-color:var(--brass); box-shadow:var(--shadow-sm); transform:translateX(3px); background:#fffaf0; }
+  .choice .key{ font-family:var(--mono); font-weight:600; color:var(--green); font-size:15px; border:1px solid var(--line-2); border-radius:6px; padding:2px 9px; flex:none; margin-top:1px; }
+  .choice .ctxt{ flex:1; }
+  .choice .ctxt .t{ font-weight:600; font-size:16px; color:var(--ink); }
+  .choice .ctxt .d{ font-size:13.5px; color:var(--ink-soft); margin-top:3px; }
+  .choice:disabled{ opacity:.45; cursor:not-allowed; transform:none; }
+  .choice:disabled:hover{ border-left-color:var(--line-2); box-shadow:none; background:#fffdf7; }
+
+  /* lesson panel */
+  .lesson{
+    margin-top:18px; background:#13402c; color:#eee7d4; border-radius:14px;
+    box-shadow:var(--shadow); overflow:hidden; animation:rise .4s ease both;
+  }
+  @keyframes rise{ from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:none;} }
+  .lesson .l-head{ display:flex; align-items:center; gap:10px; padding:16px 24px 0; }
+  .lesson .l-head .badge{ font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--brass-2); }
+  .lesson h4{ font-family:var(--serif); font-weight:600; font-size:21px; padding:4px 24px 0; }
+  .lesson .l-body{ padding:10px 24px 6px; font-size:15.5px; color:#e6dec9; max-width:66ch; }
+  .lesson .l-body strong{ color:#fff; }
+  .lesson .outcome{ display:flex; flex-wrap:wrap; gap:10px; padding:14px 24px 4px; }
+  .lesson .tag{ font-family:var(--mono); font-size:12.5px; padding:5px 11px; border-radius:999px; border:1px solid rgba(255,255,255,.2); }
+  .lesson .tag.up{ color:#a9e9bf; border-color:rgba(169,233,191,.4); }
+  .lesson .tag.down{ color:#f2ab99; border-color:rgba(242,171,153,.4); }
+  .lesson .l-foot{ padding:16px 24px 22px; }
+  .btn.ghost{ background:transparent; color:#f1ead9; border:1.5px solid rgba(241,234,217,.5); box-shadow:none; }
+  .btn.ghost:hover{ background:rgba(241,234,217,.1); border-color:#f1ead9; transform:translateY(-2px); }
+
+  /* ============================================================
+     END SCREEN — report card
+     ============================================================ */
+  .report{ background:var(--card); border:1px solid var(--line-2); border-radius:16px; box-shadow:var(--shadow); overflow:hidden; }
+  .report .r-top{
+    background:var(--green); color:#f1ead9; padding:30px 30px 26px;
+    display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap; position:relative; overflow:hidden;
+  }
+  .report .r-top::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(255,255,255,.06),transparent 45%); pointer-events:none; }
+  .report .r-top .ttl .k{ font-family:var(--mono); font-size:12px; letter-spacing:.24em; text-transform:uppercase; color:#c9bfa4; }
+  .report .r-top .ttl h3{ font-family:var(--serif); font-weight:900; font-size:clamp(26px,5vw,40px); margin-top:6px; }
+  .grade{ text-align:center; flex:none; }
+  .grade .g{ font-family:var(--serif); font-weight:900; font-size:clamp(56px,12vw,92px); line-height:1; color:var(--brass-2); }
+  .grade .gl{ font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:#c9bfa4; }
+
+  .r-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--line); }
+  .r-grid .cell{ background:var(--card); padding:18px 20px; }
+  .r-grid .cell .lab{ font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft); }
+  .r-grid .cell .num{ font-family:var(--mono); font-weight:600; font-size:clamp(18px,3vw,26px); margin-top:6px; }
+  .r-grid .cell .num.green{ color:var(--green); }
+  .r-grid .cell .sub{ font-size:12px; color:var(--ink-soft); margin-top:3px; }
+
+  .chartwrap{ padding:20px 22px 6px; }
+  .chartwrap .ctitle{ font-family:var(--serif); font-weight:600; font-size:20px; margin-bottom:2px; }
+  .chartwrap .csub{ font-size:13px; color:var(--ink-soft); margin-bottom:12px; }
+  svg.chart{ width:100%; height:auto; display:block; }
+
+  .takeaways{ padding:8px 24px 6px; }
+  .takeaways h4{ font-family:var(--serif); font-weight:600; font-size:20px; margin-bottom:10px; }
+  .takeaways ul{ list-style:none; display:grid; gap:8px; }
+  .takeaways li{ font-size:14.5px; padding-left:26px; position:relative; color:var(--ink); }
+  .takeaways li::before{ content:"§"; position:absolute; left:0; top:0; color:var(--brass); font-family:var(--serif); font-weight:700; }
+  .r-foot{ padding:20px 24px 26px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .r-foot .disc{ font-size:12px; color:var(--ink-soft); max-width:46ch; }
+
+  footer.fine{ text-align:center; font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft); margin-top:34px; }
+
+  /* responsive */
+  @media (max-width:760px){
+    .dash{ grid-template-columns:1fr 1fr; gap:0; }
+    .stat{ border-left:none; border-top:1px solid rgba(241,234,217,.14); padding:10px 12px; }
+    .stat:nth-child(-n+2){ border-top:none; }
+    .stat.nw{ grid-column:1 / -1; border-top:1px solid rgba(241,234,217,.14); }
+    .how{ grid-template-columns:1fr; }
+    .r-grid{ grid-template-columns:1fr; }
+    .timeline .cap{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="brand">
+      <!-- brass coin seal -->
+      <svg class="seal" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="22" fill="none" stroke="#14452e" stroke-width="2"/>
+        <circle cx="24" cy="24" r="17" fill="none" stroke="#a9791f" stroke-width="1.5"/>
+        <text x="24" y="31" text-anchor="middle" font-family="Fraunces, serif" font-weight="900" font-size="22" fill="#14452e">C</text>
+      </svg>
+      <div>
+        <h1>COMPOUND</h1>
+        <div class="sub">A Financial Life, Simulated</div>
+      </div>
+    </div>
+    <div class="meta">West Hacks 2026<br/>Fintech · Education</div>
+  </div>
+
+  <!-- ============================ START ============================ -->
+  <section class="screen active" id="screen-start">
+    <div class="hero">
+      <div class="kicker">Personal finance you can feel</div>
+      <h2>Live a whole <em>financial life</em> in ten minutes.</h2>
+      <p class="lede">You start at 22 with your first paycheck and a little student debt. Every chapter, you make one real money decision — and <strong>watch it compound for 40 years</strong>. The lessons stick because the consequences are yours. No consequences in real life. Yet.</p>
+    </div>
+
+    <div class="rule"></div>
+
+    <div class="learn-row" id="learn-chips">
+      <span class="chip"><b>§</b> Compound interest</span>
+      <span class="chip"><b>§</b> Employer 401(k) match</span>
+      <span class="chip"><b>§</b> Good vs. bad debt &amp; APR</span>
+      <span class="chip"><b>§</b> Emergency funds</span>
+      <span class="chip"><b>§</b> Diversification &amp; risk</span>
+      <span class="chip"><b>§</b> Rent vs. buy</span>
+      <span class="chip"><b>§</b> Surviving a market crash</span>
+      <span class="chip"><b>§</b> The 4% retirement rule</span>
+    </div>
+
+    <div class="how">
+      <div class="step">
+        <div class="n">01</div>
+        <h4>Decide</h4>
+        <p>Each chapter hands you a true-to-life money choice. Pick the option that fits the life you want.</p>
+      </div>
+      <div class="step">
+        <div class="n">02</div>
+        <h4>Learn</h4>
+        <p>After every choice, the game explains the principle behind it — the part finance class skips.</p>
+      </div>
+      <div class="step">
+        <div class="n">03</div>
+        <h4>Compound</h4>
+        <p>Years fast-forward. Your money grows or bleeds, and your net worth charts the whole story.</p>
+      </div>
+    </div>
+
+    <div class="startbar">
+      <button class="btn" id="btn-start">Begin your life <span class="arrow">→</span></button>
+      <p class="note">Takes ~8 minutes. Every playthrough mixes in different life events, so no two lives are the same.</p>
+    </div>
+  </section>
+
+  <!-- ============================ GAME ============================ -->
+  <section class="screen" id="screen-game">
+    <div class="dash" id="dash">
+      <div class="stat"><div class="label">Age / Year</div><div class="val" id="d-age">22 · 2026</div></div>
+      <div class="stat"><div class="label">Cash + Savings</div><div class="val" id="d-cash">$3,000</div></div>
+      <div class="stat"><div class="label">Investments</div><div class="val" id="d-inv">$0</div></div>
+      <div class="stat"><div class="label">Debt</div><div class="val" id="d-debt">$18,000</div></div>
+      <div class="stat nw"><div class="label">Net Worth</div><div class="val" id="d-nw">−$15,000</div></div>
+    </div>
+
+    <div class="meters">
+      <div class="meter">
+        <div class="top"><span>Financial Literacy</span><span id="m-lit-num">30</span></div>
+        <div class="bar lit"><span id="m-lit"></span></div>
+      </div>
+      <div class="meter">
+        <div class="top"><span>Life Satisfaction</span><span id="m-joy-num">60</span></div>
+        <div class="bar joy"><span id="m-joy"></span></div>
+      </div>
+    </div>
+
+    <div class="timeline" id="timeline"></div>
+
+    <div class="scene" id="scene">
+      <div class="head">
+        <div class="chapter" id="s-chapter">Chapter 1 of 9</div>
+        <h3 id="s-title">Title</h3>
+      </div>
+      <div class="body" id="s-body"></div>
+      <div class="choices" id="s-choices"></div>
+    </div>
+
+    <div id="lesson-slot"></div>
+  </section>
+
+  <!-- ============================ END ============================ -->
+  <section class="screen" id="screen-end">
+    <div class="report">
+      <div class="r-top">
+        <div class="ttl">
+          <div class="k">Your financial life · age 65</div>
+          <h3 id="r-headline">The Verdict</h3>
+        </div>
+        <div class="grade">
+          <div class="g" id="r-grade">A</div>
+          <div class="gl">Final Grade</div>
+        </div>
+      </div>
+
+      <div class="r-grid">
+        <div class="cell"><div class="lab">Net Worth at Retirement</div><div class="num green" id="r-nw">$0</div><div class="sub" id="r-nw-sub"></div></div>
+        <div class="cell"><div class="lab">Safe Yearly Income (4% rule)</div><div class="num" id="r-income">$0</div><div class="sub">What your nest egg can pay you, every year, likely for life.</div></div>
+        <div class="cell"><div class="lab">Financial Literacy</div><div class="num" id="r-lit">0 / 100</div><div class="sub" id="r-lit-sub"></div></div>
+      </div>
+
+      <div class="chartwrap">
+        <div class="ctitle">Net worth, age 22 → 65</div>
+        <div class="csub">Every dollar you didn't spend kept working while you slept. This is what compounding looks like.</div>
+        <svg class="chart" id="chart" viewBox="0 0 760 320" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Net worth over time"></svg>
+      </div>
+
+      <div class="takeaways">
+        <h4>What this life taught you</h4>
+        <ul id="r-takeaways"></ul>
+      </div>
+
+      <div class="r-foot">
+        <button class="btn" id="btn-again">Live another life <span class="arrow">↻</span></button>
+        <p class="disc">Educational simulation. Real returns vary, markets aren't guaranteed, and this isn't financial advice — but the principles are real.</p>
+      </div>
+    </div>
+    <footer class="fine">Compound · Built for West Hacks 2026 · Greens Farms Academy Social Entrepreneurship Club</footer>
+  </section>
+
+</div>
+
+<script>
+/* ================================================================
+   COMPOUND — game logic
+   Pure-ish economic engine + content-driven chapters.
+   ================================================================ */
+
+const fmt = new Intl.NumberFormat('en-US', { style:'currency', currency:'USD', maximumFractionDigits:0 });
+const money = n => (n < 0 ? '−' : '') + fmt.format(Math.abs(Math.round(n)));
+
+const CONFIG = {
+  startAge: 22,
+  startYear: 2026,
+  retireAge: 65,
+  savingsRate: 0.04,      // high-yield savings
+  baseReturn: 0.072,      // long-run market average
+  raise: 1.03,            // annual raise
+  takeHome: 0.80,         // after taxes (simplified)
+  ccAPR: 0.225            // credit-card APR when cash goes negative
+};
+
+let S = null;            // game state
+let run = [];            // ordered chapters for this playthrough
+let idx = 0;             // current chapter index
+let answered = false;
+
+function freshState(){
+  return {
+    age: CONFIG.startAge,
+    year: CONFIG.startYear,
+    cash: 2500,
+    savings: 500,
+    investments: 0,
+    debt: 18000,          // student loans
+    debtAPR: 0.055,
+    income: 52000,
+    expenseRatio: 0.82,   // fraction of take-home spent on lifestyle
+    contribShare: 0.30,   // fraction of leftover that gets invested
+    volatility: 0.05,     // swing size of market years
+    ownsHome: false,
+    homeValue: 0,
+    mortgage: 0,
+    happiness: 60,
+    literacy: 30,
+    lessons: []           // collected takeaways
+  };
+}
+
+/* ---------- economics ---------- */
+function emergencyTarget(s){
+  // ~6 months of lifestyle spending
+  return s.income * CONFIG.takeHome * s.expenseRatio * 0.5;
+}
+function homeEquity(s){
+  return s.ownsHome ? Math.max(0, s.homeValue - s.mortgage) : 0;
+}
+function netWorth(s){
+  return s.cash + s.savings + s.investments + homeEquity(s) - s.debt;
+}
+function reconcile(s){
+  // overspending becomes high-interest credit-card debt
+  if (s.cash < 0){ s.debt += -s.cash; s.debtAPR = Math.max(s.debtAPR, CONFIG.ccAPR); s.cash = 0; }
+}
+
+function yearStep(s, opts){
+  opts = opts || {};
+  s.age += 1; s.year += 1;
+  s.income *= CONFIG.raise;
+
+  // market this year
+  let r = (typeof opts.forceReturn === 'number')
+    ? opts.forceReturn
+    : CONFIG.baseReturn + (Math.random()*2 - 1) * s.volatility;
+  s.investments *= (1 + r);
+  s.savings     *= (1 + CONFIG.savingsRate);
+
+  // home appreciation + principal paydown
+  if (s.ownsHome){
+    s.homeValue *= 1.03;
+    const principal = Math.min(s.mortgage, s.homeValue * 0.022);
+    s.mortgage -= principal;
+  }
+
+  let take = s.income * CONFIG.takeHome;
+  const baseTake = take; // lifestyle scales with income, not with leftover
+
+  // minimum debt service: interest + a little principal (like real minimum payments,
+  // so high-APR debt lingers for years instead of vanishing or exploding)
+  if (s.debt > 0){
+    const interest = s.debt * s.debtAPR;
+    const minPay = Math.min(s.debt + interest, s.debt * 0.12 + interest, take * 0.85);
+    s.debt = s.debt + interest - minPay;
+    take -= minPay;
+    if (s.debt < 1) s.debt = 0;
+  }
+
+  // lifestyle spending
+  const spend = baseTake * s.expenseRatio;
+  let leftover = take - spend;
+
+  if (leftover < 0){
+    // a shortfall gets absorbed in a realistic order: cash on hand, then the
+    // emergency fund, then revolving credit (capped), then a home-equity line.
+    let shortfall = -leftover;
+    const fromCash = Math.min(s.cash, shortfall); s.cash -= fromCash; shortfall -= fromCash;
+    if (shortfall > 0){ const fromSav = Math.min(s.savings, shortfall); s.savings -= fromSav; shortfall -= fromSav; }
+    if (shortfall > 0){ // credit cards, up to ~0.6x annual income before lenders cut you off
+      const room = Math.max(0, s.income * 0.6 - s.debt);
+      const f = Math.min(shortfall, room); s.debt += f; s.debtAPR = Math.max(s.debtAPR, CONFIG.ccAPR); shortfall -= f;
+    }
+    if (shortfall > 0 && s.ownsHome){ // borrowing against the house, up to 80% loan-to-value
+      const room = Math.max(0, s.homeValue * 0.80 - s.mortgage);
+      const f = Math.min(shortfall, room); s.mortgage += f; shortfall -= f;
+    }
+    // anything still unfunded is simply spending you can't make (forced frugality)
+  } else {
+    // surplus: extra debt paydown -> top up the emergency fund -> invest the chosen share
+    if (s.debt > 0){ const extra = Math.min(s.debt, leftover * 0.5); s.debt -= extra; leftover -= extra; if (s.debt < 1) s.debt = 0; }
+    if (s.savings < emergencyTarget(s)){
+      const toSave = Math.min(leftover, emergencyTarget(s) - s.savings);
+      s.savings += toSave; leftover -= toSave;
+    }
+    s.investments += leftover * s.contribShare;
+    s.cash        += leftover * (1 - s.contribShare);
+  }
+
+  reconcile(s);
+}
+
+/* advance to a target age, recording net worth each year for the chart */
+function advanceTo(targetAge){
+  while (S.age < targetAge){
+    yearStep(S);
+    S.history.push({ age: S.age, nw: netWorth(S) });
+  }
+}
+
+/* ================================================================
+   CHAPTERS
+   Each chapter: { age, chapter, title, body[], choices[] }
+   choice: { key, t, d, enabled?(s), apply(s){...}, lesson:{title,html,tags[]} }
+   ================================================================ */
+
+function ch_paycheck(){ return {
+  age: 22, title: "Your First Real Paycheck",
+  body: [
+    "You just landed your first salaried job: <b>$52,000 a year</b>. On day one, HR slides a 401(k) form across the desk.",
+    "The company will <b>match 100% of the first 5%</b> you contribute. You also have $18,000 in student loans humming in the background."
+  ],
+  choices: [
+    { key:"A", t:"Contribute 5% to grab the full match", d:"Get every dollar of free money from day one.",
+      apply(s){ s.contribShare = 0.55; s.literacy += 13; s.happiness -= 2; },
+      lesson:{ title:"That match is a 100% return — instantly.", tags:[["Literacy +13","up"],["Happiness −2","down"]],
+        html:"An employer match is the closest thing to free money you'll ever see: put in $1, your employer adds $1. That's a guaranteed <strong>100% return</strong> before the market does anything. Combined with starting at 22, you've handed compounding its single most powerful ingredient — <strong>time</strong>. A dollar invested now can become $15+ by 65." } },
+    { key:"B", t:"Contribute 1% — money's tight right now", d:"A token amount; keep most of your paycheck.",
+      apply(s){ s.contribShare = 0.35; s.literacy += 4; },
+      lesson:{ title:"A start — but you left free money on the table.", tags:[["Literacy +4","up"]],
+        html:"Contributing something beats nothing, and the habit matters. But by stopping at 1% you walked past <strong>4% of free matching money</strong>. Try to at least contribute enough to capture the full match — turning it down is taking a pay cut." } },
+    { key:"C", t:"Skip it — I'll start investing later", d:"More cash today; deal with retirement another time.",
+      apply(s){ s.contribShare = 0.15; s.happiness += 3; },
+      lesson:{ title:"\"Later\" is the most expensive word in investing.", tags:[["Happiness +3","up"],["Literacy +0",""]],
+        html:"Here's the cruel math: someone who invests for just 10 years in their 20s and then <em>stops</em> often ends up with more than someone who starts at 32 and invests for 30+ years. Why? <strong>Compounding rewards time, not effort.</strong> The years you skip are the ones that would've grown the most." } }
+  ],
+  pick(s){ if (s.choices) {} }
+};}
+
+function ch_car(){ return {
+  age: 25, title: "Lifestyle Creep & a Set of Keys",
+  body: [
+    "Three years and two raises in. Your friends are leasing shiny new cars and upgrading apartments. You need a car to get to work.",
+    "How you answer this question quietly decides how much of every future raise you get to <b>keep</b>."
+  ],
+  choices: [
+    { key:"A", t:"Buy a reliable used car in cash (~$13k)", d:"Boring. Paid off. Yours.",
+      apply(s){ s.cash -= 13000; s.literacy += 11; reconcile(s); },
+      lesson:{ title:"You dodged depreciation AND interest.", tags:[["Literacy +11","up"]],
+        html:"Cars are <strong>depreciating assets</strong> — a new one can lose ~20% the moment you drive it off the lot. Buying gently-used in cash skips both the steepest depreciation and the loan interest. Unglamorous, wealthy behavior." } },
+    { key:"B", t:"Finance a new car ($34k, 6% APR, 5 yrs)", d:"That new-car smell, on monthly payments.",
+      apply(s){ s.debt += 34000; s.debtAPR = Math.max(s.debtAPR, 0.06); s.expenseRatio += 0.05; s.happiness += 6; s.literacy += 2; },
+      lesson:{ title:"A new car is depreciation you pay interest on.", tags:[["Happiness +6","up"],["Debt +$34k","down"]],
+        html:"You're now paying <strong>interest on something that's losing value</strong> every single day. Add insurance and registration, and the monthly outflow is real money that could have been compounding. New cars feel great; they're one of the most common wealth-killers for young earners." } },
+    { key:"C", t:"Lease a luxury car to match your friends", d:"Look the part. Own nothing.",
+      apply(s){ s.expenseRatio += 0.12; s.happiness += 9; s.literacy -= 2; },
+      lesson:{ title:"This is lifestyle inflation in its purest form.", tags:[["Happiness +9","up"],["Spending way up","down"]],
+        html:"A lease means <strong>perpetual payments for a car you never own</strong>. Worse, this is classic <strong>lifestyle creep</strong>: every raise gets eaten by a bigger lifestyle, so you never feel richer. The wealthy secret is letting your spending grow slower than your income." } }
+  ]
+};}
+
+function ch_emergency(){
+  const variants = [
+    { what:"Your car's transmission dies", cost:5200, line:"The mechanic's estimate: <b>$5,200</b>, and you need the car to get to work." },
+    { what:"A surprise medical bill arrives", cost:6400, line:"An ER visit you thought insurance covered leaves you a <b>$6,400</b> bill." },
+    { what:"You're laid off for four months", cost:7000, line:"Restructuring. You'll need roughly <b>$7,000</b> to cover rent and food while you job-hunt." }
+  ];
+  const v = variants[Math.floor(Math.random()*variants.length)];
+  return {
+    age: 28, title: "Life Happens: " + v.what,
+    body: [ v.line, "Nobody plans for this. The only question is whether you <b>planned for the fact that something would happen.</b>" ],
+    choices: [
+      { key:"A", t:"Cover it from your emergency fund", d:"This is exactly what it's for.",
+        enabled:(s)=> s.savings >= v.cost,
+        apply(s){ s.savings -= v.cost; s.happiness -= 3; s.literacy += 11; },
+        lesson:{ title:"This is why the emergency fund exists.", tags:[["Literacy +11","up"],["No new debt","up"]],
+          html:"You just absorbed a shock <strong>without borrowing a cent</strong>. A 3–6 month emergency fund turns a financial crisis into a mild inconvenience. People without one end up funding emergencies with 20%+ credit-card debt — and that's how a $6k problem becomes a $12k problem." } },
+      { key:"B", t:"Put it on a credit card (22.5% APR)", d:"Deal with the bill later.",
+        apply(s){ s.debt += v.cost; s.debtAPR = Math.max(s.debtAPR, CONFIG.ccAPR); s.happiness -= 8; s.literacy += 4; },
+        lesson:{ title:"High-interest debt compounds against you — fast.", tags:[["Debt +"+money(v.cost),"down"],["Happiness −8","down"]],
+          html:"Credit cards run <strong>~20–25% APR</strong>. At that rate a balance can roughly <strong>double in about three years</strong> if you only make minimum payments. The same compounding that builds wealth in your investments destroys it in your debt — just in the wrong direction." } },
+      { key:"C", t:"Sell investments to pay for it", d:"Cash out some of your portfolio.",
+        enabled:(s)=> s.investments >= v.cost,
+        apply(s){ s.investments -= v.cost; s.happiness -= 5; s.literacy += 5; },
+        lesson:{ title:"It works, but you paid a hidden price.", tags:[["Investments −"+money(v.cost),"down"]],
+          html:"Selling investments avoids debt, but you may be <strong>selling at a bad time</strong>, you can owe taxes, and — most importantly — every dollar you pull out stops compounding forever. An emergency fund of plain cash exists precisely so you never have to disturb your long-term money." } }
+    ]
+  };
+}
+
+function ch_debt(){ return {
+  age: 31, title: "The Debt Reckoning",
+  bodyFn:(s)=>[
+    "You take stock. You're carrying <b>"+money(s.debt)+"</b> in debt at about <b>"+Math.round(s.debtAPR*100)+"% APR</b>, and you've got some breathing room in your budget.",
+    "Pay it down, or invest while you can? The right answer is mostly a single number: <b>the interest rate</b>."
+  ],
+  choices: [
+    { key:"A", t:"Attack the highest-interest debt aggressively", d:"Throw spare cash at it until it's gone.",
+      apply(s){ const pay = Math.min(s.debt, Math.max(s.cash*0.6, 8000)); s.debt -= pay; s.cash -= pay; s.contribShare += 0.05; s.literacy += 12; reconcile(s); },
+      lesson:{ title:"Paying off 22% debt is a guaranteed 22% return.", tags:[["Literacy +12","up"],["Debt slashed","up"]],
+        html:"This is the <strong>debt avalanche</strong>: kill the highest-APR balance first. Eliminating debt gives you a <strong>guaranteed</strong> return equal to its interest rate — and beating a guaranteed 22% in the market is nearly impossible. High-interest debt is the one thing you should usually clear before investing aggressively." } },
+    { key:"B", t:"Pay minimums, invest the difference", d:"Bet the market beats your interest rate.",
+      apply(s){ const hi = s.debtAPR >= 0.10; s.contribShare += 0.10; s.literacy += (hi ? -3 : 6); if(!hi){} },
+      lessonFn:(s)=>({ title: s.debtAPR >= 0.10 ? "Risky bet against a high interest rate." : "Reasonable — your rate is low.",
+        tags:[["Investing share up","up"]],
+        html: s.debtAPR >= 0.10
+          ? "When debt costs <strong>10%+</strong>, choosing to invest instead is betting the market reliably beats that. It often won't, and the debt cost is <em>guaranteed</em> while market returns aren't. With low-rate debt this can work; with high-rate debt it usually loses."
+          : "With <strong>low-interest debt</strong> (think ~3–6%), investing the difference is defensible: the long-run market average has historically exceeded that. It's a real trade-off — there's no single right answer, only the math of rate vs. expected return." }) },
+    { key:"C", t:"Ignore it and enjoy life a bit", d:"You're young. Let it ride.",
+      apply(s){ s.happiness += 6; s.literacy -= 4; },
+      lesson:{ title:"Avoidance lets the interest snowball.", tags:[["Happiness +6","up"],["Literacy −4","down"]],
+        html:"Ignoring debt doesn't pause it — <strong>interest keeps compounding</strong> whether you look at it or not. The longer high-rate debt sits, the more of your future income it quietly claims." } }
+  ]
+};}
+
+function ch_invest(){ return {
+  age: 34, title: "How to Actually Invest",
+  body: [
+    "You're finally ready to invest seriously. Everyone has an opinion: your coworker swears by one hot tech stock, your cousin is all-in on crypto, and a boring index fund just sits there.",
+    "This single decision shapes both how much you'll have — and how well you'll sleep."
+  ],
+  choices: [
+    { key:"A", t:"Low-cost, diversified index funds", d:"Own a slice of the whole market. Boring on purpose.",
+      apply(s){ s.contribShare += 0.10; s.volatility = 0.045; s.literacy += 14; },
+      lesson:{ title:"Boring is the most powerful word in investing.", tags:[["Literacy +14","up"],["Risk lowered","up"]],
+        html:"Index funds spread your money across hundreds of companies, so no single failure sinks you. They also keep <strong>fees tiny</strong> — and fees matter enormously: a 1% annual fee can quietly eat <strong>~25% of your balance</strong> over a career. The data is brutal on this: most professional stock-pickers underperform a simple index over time." } },
+    { key:"B", t:"Go all-in on one stock / crypto", d:"Swing for the fences. High risk, high reward.",
+      apply(s){ s.volatility = 0.16; s.happiness += 4; s.literacy -= 2; },
+      lesson:{ title:"Concentration creates fortunes — and erases them.", tags:[["Volatility WAY up","down"]],
+        html:"Putting everything in one bet means your whole future rides on one company or coin. Sometimes that wins big. Often it doesn't — and an <strong>undiversified bet can wipe out years of savings overnight</strong>. Watch your net worth swing hard from here, especially when the markets get rough." } },
+    { key:"C", t:"Keep it all in cash — investing is gambling", d:"Safe. Predictable. Untouched by markets.",
+      apply(s){ s.contribShare = Math.max(0.1, s.contribShare - 0.15); s.literacy -= 4; },
+      lesson:{ title:"Cash feels safe and is quietly losing.", tags:[["Literacy −4","down"]],
+        html:"Cash never crashes — but <strong>inflation (~3%/yr)</strong> steadily erodes its buying power, so it shrinks in real terms every year. Over decades, refusing to invest is its own enormous risk: you're nearly guaranteed to fall behind. \"Safe\" and \"wise\" aren't always the same thing." } }
+  ]
+};}
+
+function ch_house(){ return {
+  age: 38, title: "Rent vs. Buy",
+  bodyFn:(s)=>{
+    const avail = s.cash + s.savings;
+    return [
+      "You're settled and could put down roots. A solid home runs about <b>$340,000</b>; a 20% down payment is <b>$68,000</b>. You currently have roughly <b>"+money(avail)+"</b> in cash and savings.",
+      "\"Renting is throwing money away\" is the most repeated — and most oversimplified — line in personal finance. Let's test it."
+    ];
+  },
+  choices: [
+    { key:"A", t:"Buy a home you can comfortably afford", d:"Put down what you can; build equity.",
+      enabled:(s)=> (s.cash + s.savings) >= 24000,
+      apply(s){
+        const price = 340000;
+        const down = Math.min(s.cash + s.savings, 68000);
+        // pull from savings first, then cash
+        let need = down; const fromSav = Math.min(s.savings, need); s.savings -= fromSav; need -= fromSav; s.cash -= need;
+        s.ownsHome = true; s.homeValue = price; s.mortgage = price - down;
+        s.expenseRatio += 0.04; s.literacy += 10; s.happiness += 8; reconcile(s);
+      },
+      lesson:{ title:"You're building equity instead of paying a landlord's.", tags:[["Literacy +10","up"],["Happiness +8","up"]],
+        html:"A sensible home turns your monthly housing cost into <strong>ownership</strong>, and your equity tends to grow over time. Just respect the hidden costs — property tax, insurance, ~1%/yr maintenance, and closing costs — and the rule of thumb that buying usually only pays off if you'll <strong>stay several years</strong>." } },
+    { key:"B", t:"Buy the biggest house the bank approves", d:"Stretch for the dream home.",
+      enabled:(s)=> (s.cash + s.savings) >= 24000,
+      apply(s){
+        const price = 520000;
+        const down = Math.min(s.cash + s.savings, 70000);
+        let need = down; const fromSav = Math.min(s.savings, need); s.savings -= fromSav; need -= fromSav; s.cash -= need;
+        s.ownsHome = true; s.homeValue = price; s.mortgage = price - down;
+        s.expenseRatio += 0.11; s.happiness += 6; s.literacy -= 2; reconcile(s);
+      },
+      lesson:{ title:"Approved is not the same as affordable.", tags:[["Happiness +6","up"],["\"House poor\"","down"]],
+        html:"Banks approve you for more than you should spend. Buying at the top of your limit leaves you <strong>\"house poor\"</strong> — a beautiful home and nothing left to invest, save, or breathe. Your house shouldn't crowd out your entire financial future." } },
+    { key:"C", t:"Keep renting and invest the difference", d:"Stay flexible; pour the gap into the market.",
+      apply(s){ s.contribShare += 0.09; s.happiness += 2; s.literacy += 6; },
+      lesson:{ title:"Renting isn't \"wasting\" money — if you invest the gap.", tags:[["Literacy +6","up"],["Flexibility","up"]],
+        html:"Renting can absolutely build wealth <strong>if you actually invest the difference</strong> instead of spending it. You skip maintenance, property tax, and being tied down. Buying and renting can <em>both</em> be smart — what matters is the math and your life plans, not the slogan." } }
+  ]
+};}
+
+function ch_crash(){
+  const drop = -(0.30 + Math.random()*0.12); // -30% to -42%
+  return {
+    age: 45, title: "The Crash",
+    bodyFn:(s)=>[
+      "A recession slams the markets. In a matter of months your investments are down roughly <b>"+Math.round(Math.abs(drop)*100)+"%</b>. Every headline screams that it's different this time and the worst is yet to come.",
+      "Your portfolio just dropped from <b>"+money(s.investments)+"</b> toward <b>"+money(s.investments*(1+drop))+"</b> on paper. What you do <b>right now</b> may matter more than anything else in this whole life."
+    ],
+    onEnter(s){
+      // apply the shock; concentrated portfolios get hit harder
+      const extra = s.volatility > 0.10 ? 1.25 : 1.0;
+      s.investments *= (1 + drop * extra);
+    },
+    choices: [
+      { key:"A", t:"Stay the course — keep investing on schedule", d:"Do nothing dramatic. Keep buying.",
+        apply(s){ s.literacy += 15; s.happiness -= 4; /* recovery handled by normal positive years ahead */ },
+        lesson:{ title:"Time IN the market beats timing the market.", tags:[["Literacy +15","up"],["Held firm","up"]],
+          html:"Crashes are temporary; the long-term trend has been up. Selling locks in a <strong>paper loss as a real one</strong>, and the market's best days cluster right next to its worst — miss a handful and your returns crater. Continuing to buy while prices are low is buying shares <strong>on sale</strong>. Discipline here is worth more than any clever move." } },
+      { key:"B", t:"Panic sell everything to cash", d:"Stop the bleeding. Get out now.",
+        apply(s){ s.cash += s.investments; s.investments = 0; s.contribShare = Math.max(0.05, s.contribShare - 0.20); s.happiness -= 6; s.literacy -= 6; },
+        lesson:{ title:"This is the classic wealth-destroying mistake.", tags:[["Loss locked in","down"],["Literacy −6","down"]],
+          html:"Selling in a crash turns a temporary dip into a <strong>permanent loss</strong>, and people who panic-sell almost always buy back in <em>after</em> the recovery — selling low and buying high, the exact opposite of the goal. Fear is the most expensive emotion in investing." } },
+      { key:"C", t:"Buy the dip with extra cash", d:"Invest spare cash while everything's cheap.",
+        enabled:(s)=> s.cash > 8000,
+        apply(s){ const buy = s.cash * 0.6; s.cash -= buy; s.investments += buy; s.literacy += 8; s.happiness -= 2; },
+        lesson:{ title:"Buying fear can supercharge a recovery.", tags:[["Literacy +8","up"],["Bought low","up"]],
+          html:"Investing during downturns means buying quality assets at a discount, which can dramatically boost long-term returns. Two rules though: only use money you <strong>won't need soon</strong>, and <strong>never borrow to do it</strong>. Courage is only smart when it's funded by cash you can afford to risk." } }
+    ]
+  };
+}
+
+function ch_protect(){ return {
+  age: 52, title: "Protecting What You've Built",
+  body: [
+    "You've built real assets and people depend on you now. An advisor brings up the unglamorous stuff: term life insurance, disability insurance, and a will.",
+    "Insurance isn't an investment — it's a <b>shield</b>. Its whole job is to stop one bad day from undoing decades of good ones."
+  ],
+  choices: [
+    { key:"A", t:"Get appropriate term life + disability cover", d:"Cheap protection for your dependents and income.",
+      apply(s){ s.expenseRatio += 0.02; s.literacy += 12; s.happiness += 4; s._protected = true; },
+      lesson:{ title:"You insured your biggest asset: your income.", tags:[["Literacy +12","up"],["Happiness +4","up"]],
+        html:"<strong>Term life</strong> is remarkably cheap and protects the people who rely on you. <strong>Disability insurance</strong> is the one people forget — yet your ability to earn is likely your single largest asset, and it's far more likely to be interrupted than you'd think. Smart insurance transfers catastrophic risk off your shoulders." } },
+    { key:"B", t:"Buy whole life \"as an investment\"", d:"A pricey policy a salesperson loves.",
+      apply(s){ s.expenseRatio += 0.05; s.literacy -= 2; s._protected = true; },
+      lesson:{ title:"\"Buy term and invest the difference\" usually wins.", tags:[["Spending up","down"]],
+        html:"Whole-life policies blend insurance with a high-fee investment, and for most people the returns are mediocre while the costs are steep. The common guidance: buy cheap <strong>term</strong> insurance and invest the money you saved into low-cost index funds yourself." } },
+    { key:"C", t:"Skip insurance to save money", d:"You've never needed it before.",
+      apply(s){ s.cash += 4000; s.literacy -= 4; s._protected = false; },
+      lesson:{ title:"You're now one bad event from real damage.", tags:[["Cash +$4k","up"],["Unprotected","down"]],
+        html:"Going uninsured saves a little every month — until the month it doesn't. A single accident, illness, or death without coverage can <strong>erase decades of saving</strong>. Insurance feels wasteful right up until the moment it's the only thing standing between you and ruin." } }
+  ]
+};}
+
+function ch_retire(){ return {
+  age: 60, title: "The Home Stretch",
+  body: [
+    "Retirement is in sight. The classic guideline says you can safely withdraw about <b>4% of your portfolio per year</b> — so $1,000,000 supports roughly $40,000 a year, likely for life.",
+    "One last call: how aggressive do you stay as you approach the finish line?"
+  ],
+  choices: [
+    { key:"A", t:"Shift to a balanced, age-appropriate mix", d:"Dial down risk so a late crash can't ruin you.",
+      apply(s){ s.volatility = 0.03; s.literacy += 10; },
+      lesson:{ title:"Near retirement, protecting beats chasing.", tags:[["Literacy +10","up"],["Risk lowered","up"]],
+        html:"This is the <strong>glide path</strong>: as you near retirement you gradually shift toward safer assets so a crash right before you stop working can't gut your plans. It's called <strong>sequence-of-returns risk</strong> — a bad year early in retirement hurts far more than the same year at 30. Coasting carefully is the wise move." } },
+    { key:"B", t:"Stay 100% in stocks chasing more growth", d:"Squeeze out every last point of return.",
+      apply(s){ s.volatility = 0.14; s.literacy -= 2; },
+      lesson:{ title:"More upside — and dangerous downside timing.", tags:[["Volatility up","down"]],
+        html:"Staying fully exposed can grow your nest egg more — but if a crash lands the year you retire, you'd be selling investments at a low just as you start needing the money. That's exactly the <strong>sequence-of-returns risk</strong> a glide path is designed to avoid." } }
+  ]
+};}
+
+/* ---------- assemble a randomized run ---------- */
+function buildRun(){
+  return [
+    ch_paycheck(),
+    ch_car(),
+    ch_emergency(),  // random variant
+    ch_debt(),
+    ch_invest(),
+    ch_house(),
+    ch_crash(),      // random magnitude
+    ch_protect(),
+    ch_retire()
+  ];
+}
+
+/* ================================================================
+   RENDERING
+   ================================================================ */
+const $ = id => document.getElementById(id);
+
+function show(screen){
+  ['screen-start','screen-game','screen-end'].forEach(s => $(s).classList.toggle('active', s===screen));
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+function animateVal(el, to, isMoney){
+  const fromTxt = el.dataset.v || '0';
+  const from = parseFloat(fromTxt) || 0;
+  const dur = 600, t0 = performance.now();
+  el.dataset.v = to;
+  function tick(t){
+    const k = Math.min(1, (t - t0)/dur);
+    const e = 1 - Math.pow(1-k, 3);
+    const cur = from + (to - from)*e;
+    el.textContent = isMoney ? money(cur) : Math.round(cur);
+    if (k < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function flash(el, positive){
+  el.classList.remove('flash-pos','flash-neg');
+  void el.offsetWidth;
+  el.classList.add(positive ? 'flash-pos' : 'flash-neg');
+}
+
+let prev = {};
+function updateDash(animate){
+  const nw = netWorth(S);
+  $('d-age').textContent = `${S.age} · ${S.year}`;
+  const cashSav = S.cash + S.savings;
+
+  const set = (id, val, isMoney) => {
+    const el = $(id);
+    if (animate) animateVal(el, val, isMoney);
+    else { el.textContent = isMoney ? money(val) : Math.round(val); el.dataset.v = val; }
+  };
+  set('d-cash', cashSav, true);
+  set('d-inv', S.investments, true);
+  set('d-debt', S.debt, true);
+  set('d-nw', nw, true);
+  $('d-nw').classList.toggle('neg', nw < 0);
+
+  if (animate && prev.nw !== undefined){
+    if (S.investments !== prev.inv) flash($('d-inv'), S.investments > prev.inv);
+    if (S.debt !== prev.debt) flash($('d-debt'), S.debt < prev.debt);
+  }
+  prev = { nw, inv:S.investments, debt:S.debt };
+
+  // meters
+  S.literacy = Math.max(0, Math.min(100, S.literacy));
+  S.happiness = Math.max(0, Math.min(100, S.happiness));
+  $('m-lit').style.width = S.literacy + '%';
+  $('m-joy').style.width = S.happiness + '%';
+  $('m-lit-num').textContent = Math.round(S.literacy);
+  $('m-joy-num').textContent = Math.round(S.happiness);
+}
+
+function renderTimeline(){
+  const tl = $('timeline');
+  tl.innerHTML = '';
+  for (let i=0;i<run.length;i++){
+    const seg = document.createElement('div');
+    seg.className = 'seg' + (i < idx ? ' done' : '') + (i === idx ? ' cur' : '');
+    tl.appendChild(seg);
+  }
+  const cap = document.createElement('div');
+  cap.className = 'cap';
+  cap.textContent = `Age ${run[idx].age}`;
+  tl.appendChild(cap);
+}
+
+function renderChapter(){
+  answered = false;
+  $('lesson-slot').innerHTML = '';
+  const c = run[idx];
+
+  // age the player up to this chapter, then run any entry shock
+  advanceTo(c.age);
+  if (c.onEnter) c.onEnter(S);
+  updateDash(true);
+  renderTimeline();
+
+  $('s-chapter').textContent = `Chapter ${idx+1} of ${run.length} · Age ${S.age}`;
+  $('s-title').textContent = c.title;
+
+  const body = c.bodyFn ? c.bodyFn(S) : c.body;
+  $('s-body').innerHTML = body.map(p => `<p>${p}</p>`).join('');
+
+  const wrap = $('s-choices');
+  wrap.innerHTML = '';
+  c.choices.forEach((ch, i) => {
+    const ok = ch.enabled ? ch.enabled(S) : true;
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.disabled = !ok;
+    b.innerHTML = `<span class="key">${ch.key}</span>
+      <span class="ctxt"><span class="t">${ch.t}</span>
+      <span class="d">${ch.d}${ok ? '' : ' <em>— not available with your current finances</em>'}</span></span>`;
+    if (ok) b.addEventListener('click', () => choose(i));
+    wrap.appendChild(b);
+  });
+}
+
+function choose(i){
+  if (answered) return;
+  answered = true;
+  const c = run[idx];
+  const ch = c.choices[i];
+
+  ch.apply(S);
+  reconcile(S);
+
+  // record the choice's lesson for the end-of-game summary
+  const lessonData = ch.lessonFn ? ch.lessonFn(S) : ch.lesson;
+  S.lessons.push(lessonData.title);
+
+  updateDash(true);
+
+  // disable choices, highlight the one picked
+  [...$('s-choices').children].forEach((el, k) => {
+    el.disabled = true;
+    if (k === i){ el.style.borderLeftColor = 'var(--green)'; el.style.background = '#f3f8f2'; }
+    else el.style.opacity = '.5';
+  });
+
+  renderLesson(lessonData);
+}
+
+function renderLesson(L){
+  const last = idx === run.length - 1;
+  const tags = (L.tags||[]).map(([t,cls]) => `<span class="tag ${cls}">${t}</span>`).join('');
+  $('lesson-slot').innerHTML = `
+    <div class="lesson">
+      <div class="l-head"><span class="badge">§ The Lesson</span></div>
+      <h4>${L.title}</h4>
+      <div class="l-body">${L.html}</div>
+      ${tags ? `<div class="outcome">${tags}</div>` : ''}
+      <div class="l-foot">
+        <button class="btn ghost" id="btn-next">${last ? 'See how your life turned out' : 'Continue your life'} <span class="arrow">→</span></button>
+      </div>
+    </div>`;
+  $('btn-next').addEventListener('click', next);
+  $('lesson-slot').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+function next(){
+  idx++;
+  if (idx >= run.length){ endGame(); return; }
+  renderChapter();
+}
+
+/* ================================================================
+   END SCREEN
+   ================================================================ */
+function endGame(){
+  // fast-forward the final years to retirement
+  advanceTo(CONFIG.retireAge);
+  const nw = netWorth(S);
+  const safe = Math.max(0, nw) * 0.04;
+
+  // composite grade: net worth (0-60), literacy (0-25), happiness (0-15)
+  const nwScore = Math.min(60, Math.max(0, (nw / 1500000) * 60));
+  const litScore = (S.literacy/100) * 25;
+  const joyScore = (S.happiness/100) * 15;
+  const total = nwScore + litScore + joyScore;
+
+  let grade, headline;
+  if (total >= 80){ grade='A+'; headline='A Masterclass in Compounding'; }
+  else if (total >= 70){ grade='A'; headline='You Built Real Wealth'; }
+  else if (total >= 60){ grade='B'; headline='Comfortable and Steady'; }
+  else if (total >= 48){ grade='C'; headline='You Got By'; }
+  else if (total >= 35){ grade='D'; headline='A Tight Retirement'; }
+  else { grade='F'; headline='The Lessons Came Late'; }
+
+  $('r-grade').textContent = grade;
+  $('r-headline').textContent = headline;
+
+  $('r-nw').textContent = money(nw);
+  $('r-nw').classList.toggle('green', nw >= 0);
+  if (nw < 0) $('r-nw').style.color = 'var(--neg)';
+  $('r-nw-sub').textContent = nw >= 250000
+    ? 'Your money did the heavy lifting at the end.'
+    : 'Most of this would have come from investing earlier and longer.';
+
+  $('r-income').textContent = money(safe) + ' / yr';
+  $('r-lit').textContent = Math.round(S.literacy) + ' / 100';
+  $('r-lit-sub').textContent = S.literacy >= 75 ? 'You understand how money actually works.'
+    : S.literacy >= 50 ? 'A solid grasp — a few blind spots remain.'
+    : 'Worth a second playthrough to sharpen.';
+
+  // takeaways: pick distinct lessons learned
+  const uniq = [...new Set(S.lessons)].slice(0, 6);
+  $('r-takeaways').innerHTML = uniq.map(t => `<li>${t}</li>`).join('');
+
+  drawChart();
+  show('screen-end');
+}
+
+function drawChart(){
+  const svg = $('chart');
+  const W = 760, H = 320, pad = { l:64, r:18, t:18, b:34 };
+  const data = S.history;
+  if (!data.length){ svg.innerHTML = ''; return; }
+
+  const ages = data.map(d => d.age);
+  const vals = data.map(d => d.nw);
+  const minA = Math.min(...ages), maxA = Math.max(...ages);
+  let minV = Math.min(0, ...vals), maxV = Math.max(...vals, 1);
+  const padV = (maxV - minV) * 0.08; maxV += padV;
+
+  const x = a => pad.l + (a - minA) / (maxA - minA || 1) * (W - pad.l - pad.r);
+  const y = v => H - pad.b - (v - minV) / (maxV - minV || 1) * (H - pad.t - pad.b);
+
+  // gridlines + y labels
+  let grid = '';
+  const ticks = 4;
+  for (let i=0;i<=ticks;i++){
+    const v = minV + (maxV - minV) * (i/ticks);
+    const yy = y(v);
+    grid += `<line x1="${pad.l}" y1="${yy}" x2="${W-pad.r}" y2="${yy}" stroke="#d9cbac" stroke-width="1" stroke-dasharray="2 4"/>`;
+    grid += `<text x="${pad.l-10}" y="${yy+4}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="11" fill="#54605a">${shortMoney(v)}</text>`;
+  }
+  // x labels (decades)
+  let xlab = '';
+  for (let a = Math.ceil(minA/10)*10; a <= maxA; a += 10){
+    xlab += `<text x="${x(a)}" y="${H-12}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#54605a">${a}</text>`;
+  }
+  // zero baseline (if negatives present)
+  let zero = '';
+  if (minV < 0){ const yz = y(0); zero = `<line x1="${pad.l}" y1="${yz}" x2="${W-pad.r}" y2="${yz}" stroke="#9c3b29" stroke-width="1.2"/>`; }
+
+  // line + area
+  const line = data.map((d,i) => `${i?'L':'M'}${x(d.age).toFixed(1)},${y(d.nw).toFixed(1)}`).join(' ');
+  const area = `${line} L${x(maxA).toFixed(1)},${y(minV).toFixed(1)} L${x(minA).toFixed(1)},${y(minV).toFixed(1)} Z`;
+
+  // chapter markers
+  let marks = '';
+  run.forEach(c => {
+    const pt = data.find(d => d.age === c.age) || data[data.length-1];
+    if (pt) marks += `<circle cx="${x(pt.age).toFixed(1)}" cy="${y(pt.nw).toFixed(1)}" r="3.5" fill="#a9791f" stroke="#fcf7ec" stroke-width="1.5"/>`;
+  });
+  // final dot
+  const fd = data[data.length-1];
+  const fdc = `<circle cx="${x(fd.age).toFixed(1)}" cy="${y(fd.nw).toFixed(1)}" r="5.5" fill="#14452e" stroke="#caa14a" stroke-width="2"/>`;
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1f603f" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="#1f603f" stop-opacity="0.02"/>
+      </linearGradient>
+    </defs>
+    ${grid}${zero}
+    <path d="${area}" fill="url(#g)"/>
+    <path d="${line}" fill="none" stroke="#14452e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    ${marks}${fdc}${xlab}`;
+}
+
+function shortMoney(v){
+  const a = Math.abs(v); const s = v < 0 ? '−' : '';
+  if (a >= 1e6) return s + '$' + (a/1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M';
+  if (a >= 1e3) return s + '$' + Math.round(a/1e3) + 'k';
+  return s + '$' + Math.round(a);
+}
+
+/* ================================================================
+   BOOT
+   ================================================================ */
+function startGame(){
+  S = freshState();
+  S.history = [{ age:S.age, nw:netWorth(S) }];
+  run = buildRun();
+  idx = 0; prev = {};
+  show('screen-game');
+  updateDash(false);
+  renderChapter();
+}
+
+$('btn-start').addEventListener('click', startGame);
+$('btn-again').addEventListener('click', startGame);
+
+// keyboard shortcuts A/B/C for choices
+document.addEventListener('keydown', e => {
+  if (!$('screen-game').classList.contains('active') || answered) return;
+  const map = { a:0, b:1, c:2 };
+  const k = map[e.key.toLowerCase()];
+  if (k !== undefined){
+    const btn = $('s-choices').children[k];
+    if (btn && !btn.disabled) btn.click();
+  }
+});
+</script>
+</body>
+</html>
